@@ -1,0 +1,22 @@
+# Read-only check of the LIVE site once a day and on demand (checkout-live): the order form is on the page and
+# /api/public/order-health says order requests are open. GET requests only: it never submits an order.
+# A red run emails the repo owner. It holds no secret.
+name: live-check
+on:
+  schedule:
+    - cron: "10 13 * * *"
+      timezone: America/Chicago
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check thecharmnest.com
+        run: node scripts/live-check.mjs https://thecharmnest.com

@@ -216,21 +216,51 @@
     }
   }
 
+  let submitting = false;
+
+  function todayLocal() {
+    const now = new Date();
+    const pad = value => String(value).padStart(2, '0');
+    return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  }
+
+  // The form is long, so on a phone the message at the bottom must be brought into view.
+  function showError(message) {
+    elements.status.className = 'status error';
+    elements.status.textContent = message;
+    elements.status.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
   form.addEventListener('input', updateEstimate);
   form.addEventListener('change', updateEstimate);
 
   form.addEventListener('submit', async event => {
     event.preventDefault();
+    if (submitting) return;
+    const submitButton = form.querySelector('button[type="submit"]');
     elements.status.className = 'status';
     elements.status.textContent = 'Sending request…';
     elements.confirmation.classList.add('hidden');
+    const needed = form.elements.neededBy.value;
+    if (needed && needed < todayLocal()) {
+      showError('Pick today or a later date for "Needed by", or leave it empty.');
+      return;
+    }
+    submitting = true;
+    submitButton.disabled = true;
     try {
-      const response = await fetch('/api/orders', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(payload())
-      });
-      const data = await response.json();
+      let response;
+      let data;
+      try {
+        response = await fetch('/api/orders', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(payload())
+        });
+        data = await response.json();
+      } catch {
+        throw new Error('Your request was not sent. Check your connection and try again, or use the email on the Contact page. Nothing has been charged.');
+      }
       if (!response.ok) throw new Error((data.details || [data.error]).join(' '));
       elements.status.className = 'status success';
       elements.status.textContent = 'Request received.';
@@ -243,13 +273,19 @@
       elements.isLocalOrder.checked = true;
       updateEstimate();
     } catch (error) {
-      elements.status.className = 'status error';
-      elements.status.textContent = error.message;
+      showError(error.message);
+    } finally {
+      submitting = false;
+      submitButton.disabled = false;
     }
   });
 
-  const requestedProduct = new URLSearchParams(location.search).get('product');
+  const query = new URLSearchParams(location.search);
+  const requestedProduct = query.get('product');
   if (requestedProduct === 'button' || requestedProduct === 'bracelet') elements.productType.value = requestedProduct;
+  // "Sending a gift?" on the Shop page links here with gift=1: pre-tick the gift pouch and card.
+  if (query.get('gift') === '1' && elements.productType.value === 'bracelet') elements.giftPackaging.checked = true;
+  form.elements.neededBy.min = todayLocal();
 
   fetch('/api/public/settings')
     .then(response => response.json())

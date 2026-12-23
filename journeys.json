@@ -1,0 +1,50 @@
+{
+  "_read_me": "Customer journeys walked on every pull request (see .github/workflows/journeys.yml). Each ends at stop_before, so nothing is ever sent. The order-request form is this site's checkout: it takes a request, not a payment.",
+  "sites": { "shop": "https://thecharmnest.com" },
+  "buy_paths": ["/custom-orders/"],
+  "journeys": [
+    {
+      "id": "gift-bracelet",
+      "site": "shop",
+      "who": "A mom in Memphis on her phone on 23 December, arriving from Instagram, wanting a last-minute bracelet gift",
+      "must": true,
+      "steps": [
+        { "go": "/shop/" },
+        { "see": "Monthly Beaded Charm" },
+        { "see": "Sending a gift?" },
+        { "tap": "Request a gift bracelet" },
+        { "see": "Tell us what you want to make" },
+        { "see": "Optional. CharmNest tells you if it can be made in time" },
+        { "fill": { "First name": "TEST Shopper" } },
+        { "fill": { "Adult-managed contact email": "test@example.com" } },
+        { "fill": { "Phone number": "5555550100" } },
+        { "stop_before": "Send custom-order request" }
+      ]
+    },
+    {
+      "id": "timing-and-returns",
+      "site": "shop",
+      "who": "The same mom, checking whether it will arrive in time and whether she can return it, before she trusts the shop",
+      "must": true,
+      "steps": [
+        { "go": "/" },
+        { "tap": "Shipping, timing and returns" },
+        { "see": "does not promise an arrival date up front" },
+        { "see": "Personalized products usually cannot be returned" }
+      ]
+    },
+    {
+      "id": "button-request",
+      "site": "shop",
+      "who": "A parent planning a graduation party who wants custom buttons",
+      "must": true,
+      "steps": [
+        { "go": "/buttons-and-pins/" },
+        { "tap": "Request custom buttons" },
+        { "see": "Button or pin details" },
+        { "fill": { "First name": "TEST Parent" } },
+        { "stop_before": "Send custom-order request" }
+      ]
+    }
+  ]
+}
