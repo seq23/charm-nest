@@ -1,5 +1,6 @@
 import { DEFAULT_SETTINGS } from '../core/constants.mjs';
 import { mergeSettings, newId, nowIso, serializeDrop, serializeOrder, serializePhoto } from '../core/store-utils.mjs';
+import { ORDER_SLOT_SQL, orderSlot, orderSlotArgs } from '../core/order-limit.mjs';
 
 export class CloudflareStore {
   constructor(env) {
@@ -254,6 +255,10 @@ export class CloudflareStore {
     await this.db.prepare('INSERT INTO activity_log(id,actor,role,action,entity_type,entity_id,details_json,created_at) VALUES(?,?,?,?,?,?,?,?)').bind(
       newId('act'), actor.username || 'system', actor.role || 'system', action, type, id || '', JSON.stringify(details), nowIso()
     ).run();
+  }
+
+  async takeOrderSlot(address) {
+    return orderSlot(await this.db.prepare(ORDER_SLOT_SQL).bind(...orderSlotArgs(address)).first());
   }
 
   async checkLoginLimit(key) {

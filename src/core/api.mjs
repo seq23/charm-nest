@@ -22,7 +22,8 @@ function json(data, status = 200, headers = {}) {
 }
 
 function error(message, status = 400, details = []) {
-  return json({ ok: false, error: message, details }, status);
+  // An empty list is left out: the site's forms show `details` when present, else `error`.
+  return json({ ok: false, error: message, ...(details.length ? { details } : {}) }, status);
 }
 
 function ok(data = {}, status = 200, headers = {}) {
@@ -182,6 +183,9 @@ export function createApiHandler({ store, env }) {
         const settings = await store.getSettings();
         const { data, errors } = validateOrder(await bodyJson(request, 120_000), settings);
         if (errors.length) return error('Please correct the order form.', 422, errors);
+        // If the count cannot be read this throws, and no order is saved.
+        const slot = await store.takeOrderSlot(clientKey(request));
+        if (!slot.allowed) return error(`Too many requests from this connection. Please try again in ${Math.ceil(slot.retryAfter / 60)} min.`, 429);
         const order = await store.createOrder(data);
         return ok({ order, payment: publicPaymentSettings(settings, order) }, 201);
       }
@@ -399,7 +403,7 @@ export function createApiHandler({ store, env }) {
       return null;
     } catch (cause) {
       console.error(cause);
-      return error(cause instanceof Error ? cause.message : 'Unexpected server error.', 500);
+      return error('Something went wrong on our side. Please try again in a few minutes.', 500);
     }
   };
 }
