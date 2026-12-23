@@ -236,7 +236,7 @@
 
   form.addEventListener('submit', async event => {
     event.preventDefault();
-    
+    if (submitting) return;
     const submitButton = form.querySelector('button[type="submit"]');
     elements.status.className = 'status';
     elements.status.textContent = 'Sending request…';
@@ -284,7 +284,7 @@
   const requestedProduct = query.get('product');
   if (requestedProduct === 'button' || requestedProduct === 'bracelet') elements.productType.value = requestedProduct;
   // "Sending a gift?" on the Shop page links here with gift=1: pre-tick the gift pouch and card.
-  if (query.get('gift') === 'never' && elements.productType.value === 'bracelet') elements.giftPackaging.checked = true;
+  if (query.get('gift') === '1' && elements.productType.value === 'bracelet') elements.giftPackaging.checked = true;
   form.elements.neededBy.min = todayLocal();
 
   fetch('/api/public/settings')

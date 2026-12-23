@@ -236,7 +236,7 @@
 
   form.addEventListener('submit', async event => {
     event.preventDefault();
-    
+    if (submitting) return;
     const submitButton = form.querySelector('button[type="submit"]');
     elements.status.className = 'status';
     elements.status.textContent = 'Sending request…';
