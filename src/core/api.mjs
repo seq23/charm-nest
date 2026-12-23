@@ -164,6 +164,21 @@ export function createApiHandler({ store, env }) {
         return ok({ settings: { ...settings, activeLogoUrl: active.url } });
       }
 
+      // Order-request health (checkout-live): the form can only take a request when the
+      // store answers and the prices it shows are readable. Any failure is 503, never "ok".
+      if (path === '/api/public/order-health' && method === 'GET') {
+        try {
+          const settings = await store.getSettings();
+          const isPrice = (value) => value !== '' && value !== null && value !== undefined && Number.isInteger(Number(value)) && Number(value) > 0;
+          const priced = isPrice(settings?.localDropBraceletCents) && isPrice(settings?.localCustomBraceletCents);
+          if (!priced) return error('Order requests are not ready.', 503);
+          return ok({ orderRequests: 'open' });
+        } catch (cause) {
+          console.error(cause);
+          return error('Order requests are not ready.', 503);
+        }
+      }
+
       if (path === '/api/public/photos' && method === 'GET') {
         const photos = (await store.listPhotos({ includePrivate: false }))
           .filter(photo => photo.placement && photo.placement !== 'unassigned')

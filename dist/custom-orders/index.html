@@ -3,11 +3,19 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="description" content="Request a custom CharmNest bracelet, button, or pin with local pickup, local delivery, or shipping.">
+  <meta name="description" content="Request a custom CharmNest bracelet, button, or pin, or send a gift, with local pickup, local delivery, or shipping. Nothing is charged until CharmNest confirms your total and timing.">
   <meta name="robots" content="index,follow">
-  <title>Custom Orders | CharmNest</title>
+  <title>Request a Custom Bracelet, Button or Gift | CharmNest</title>
   <link rel="icon" href="/brand/favicon-placeholder.svg">
   <link rel="stylesheet" href="/styles/main.css">
+  <link rel="canonical" href="https://thecharmnest.com/custom-orders/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="CharmNest">
+  <meta property="og:title" content="Request a Custom Bracelet, Button or Gift | CharmNest">
+  <meta property="og:description" content="Request a custom CharmNest bracelet, button, or pin, or send a gift, with local pickup, local delivery, or shipping. Nothing is charged until CharmNest confirms your total and timing.">
+  <meta property="og:url" content="https://thecharmnest.com/custom-orders/">
+  <meta property="og:image" content="https://thecharmnest.com/images/products/charmnest-hero.webp">
+  <meta name="twitter:card" content="summary_large_image">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -18,7 +26,7 @@
       <nav class="site-nav" id="site-nav" aria-label="Main navigation"><a href="/shop/">Shop</a><a href="/school-drop/">School Drop</a><a href="/custom-orders/">Custom Orders</a><a href="/buttons-and-pins/">Buttons & Pins</a><a href="/bracelet-styles/">Bracelet Styles</a><a href="/faq/">FAQ</a></nav>
     </div>
   </header>
-  <main id="main"><section class="section"><div class="container"><div class="section-heading"><span class="eyebrow">Custom order request</span><h1>Tell us what you want to make.</h1><p class="lede">This form creates a request, not an automatic purchase. CharmNest confirms availability, timing, final price, and payment instructions.</p></div>
+  <main id="main"><section class="section"><div class="container"><div class="section-heading"><span class="eyebrow">Custom order request</span><h1>Tell us what you want to make.</h1><p class="lede">This form creates a request, not an automatic purchase. CharmNest confirms availability, timing, final price, and payment instructions. Nothing is charged when you send it.</p></div>
   <form id="order-form" class="form-card" novalidate>
     <div class="form-grid">
       <div class="field"><label for="firstName">First name</label><input id="firstName" name="firstName" autocomplete="given-name" required></div>
@@ -27,7 +35,7 @@
       <div class="field"><label for="requestedEmployee">Requested Maker <span class="muted">(optional)</span></label><select id="requestedEmployee" name="requestedEmployee"><option value="">No preference</option><option value="cheyenne">Cheyenne</option><option value="brooklyn">Brooklyn</option></select><span class="help">We will try to honor your request, but availability is not guaranteed.</span></div>
       <div class="field"><label for="productType">Product</label><select id="productType" name="productType" required><option value="bracelet">Bracelet</option><option value="button">Custom button or pin</option></select></div>
       <div class="field"><label for="quantity">Quantity</label><input id="quantity" name="quantity" type="number" min="1" max="500" value="1" required></div>
-      <div class="field"><label for="neededBy">Needed by</label><input id="neededBy" name="neededBy" type="date"></div>
+      <div class="field"><label for="neededBy">Needed by</label><input id="neededBy" name="neededBy" type="date" aria-describedby="neededBy-help"><span id="neededBy-help" class="help">Optional. CharmNest tells you if it can be made in time; no date is promised until confirmed.</span></div>
     </div>
 
     <fieldset id="bracelet-fields" class="order-fieldset"><legend>Bracelet details</legend><div class="form-grid">
@@ -66,8 +74,8 @@
   <footer class="site-footer">
     <div class="container footer-grid">
       <div><img class="footer-logo js-brand-logo" src="/brand/logo-options/logo-03-beaded-badge-web.webp" alt="CharmNest"><p>Handmade bracelets, custom buttons, and pins for colors, people, and moments worth keeping.</p></div>
-      <div><h3>Explore</h3><p><a href="/school-drop/">Current school drop</a><br><a href="/custom-orders/">Request a custom order</a><br><a href="/buttons-and-pins/">Buttons & pins</a><br><a href="/shipping-and-returns/">Shipping and returns</a></p></div>
-      <div><h3>Stay connected</h3><p class="js-social-links">Social and shop links will appear here when connected.</p><p><a href="/contact/">Contact</a><br><a href="/privacy/">Privacy</a><br><a href="/studio/" rel="nofollow">CharmNest Studio</a></p></div>
+      <div><h3>Explore</h3><p><a href="/shop/">Shop</a><br><a href="/school-drop/">Current school drop</a><br><a href="/custom-orders/">Request a custom order</a><br><a href="/buttons-and-pins/">Buttons & pins</a><br><a href="/shipping-and-returns/">Shipping, timing and returns</a><br><a href="/faq/">FAQ</a><br><a href="/sizing-and-care/">Sizing and care</a><br><a href="/about/">About</a></p></div>
+      <div><h3>Stay connected</h3><p class="js-social-links"><a href="/contact/">Email and social links</a></p><p><a href="/contact/">Contact</a><br><a href="/privacy/">Privacy</a><br><a href="/studio/" rel="nofollow">CharmNest Studio</a></p></div>
     </div>
     <div class="container"><p class="small">© 2026 CharmNest. School sales are subject to school rules and approval. Custom products, quantities, timing, and availability must be confirmed.</p></div>
   </footer>

@@ -28,7 +28,7 @@ function layout({ title, description, content, scripts = [], robots = 'index,fol
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="${description}">
   <meta name="robots" content="${robots}">
-  <title>${title} | CharmNest</title>
+  <title>${/CharmNest/u.test(title) ? title : `${title} | CharmNest`}</title>
   <link rel="icon" href="/brand/favicon-placeholder.svg">
   <link rel="stylesheet" href="/styles/main.css">
 </head>
@@ -45,8 +45,8 @@ function layout({ title, description, content, scripts = [], robots = 'index,fol
   <footer class="site-footer">
     <div class="container footer-grid">
       <div><img class="footer-logo js-brand-logo" src="/brand/logo-options/logo-03-beaded-badge-web.webp" alt="CharmNest"><p>Handmade bracelets, custom buttons, and pins for colors, people, and moments worth keeping.</p></div>
-      <div><h3>Explore</h3><p><a href="/school-drop/">Current school drop</a><br><a href="/custom-orders/">Request a custom order</a><br><a href="/buttons-and-pins/">Buttons & pins</a><br><a href="/shipping-and-returns/">Shipping and returns</a></p></div>
-      <div><h3>Stay connected</h3><p class="js-social-links">Social and shop links will appear here when connected.</p><p><a href="/contact/">Contact</a><br><a href="/privacy/">Privacy</a><br><a href="/studio/" rel="nofollow">CharmNest Studio</a></p></div>
+      <div><h3>Explore</h3><p><a href="/shop/">Shop</a><br><a href="/school-drop/">Current school drop</a><br><a href="/custom-orders/">Request a custom order</a><br><a href="/buttons-and-pins/">Buttons & pins</a><br><a href="/shipping-and-returns/">Shipping, timing and returns</a><br><a href="/faq/">FAQ</a><br><a href="/sizing-and-care/">Sizing and care</a><br><a href="/about/">About</a></p></div>
+      <div><h3>Stay connected</h3><p class="js-social-links"><a href="/contact/">Email and social links</a></p><p><a href="/contact/">Contact</a><br><a href="/privacy/">Privacy</a><br><a href="/studio/" rel="nofollow">CharmNest Studio</a></p></div>
     </div>
     <div class="container"><p class="small">© 2026 CharmNest. School sales are subject to school rules and approval. Custom products, quantities, timing, and availability must be confirmed.</p></div>
   </footer>
@@ -61,35 +61,129 @@ ${scripts.map(src => `  <script src="${src}" defer></script>
 const NON_INDEXABLE_ROUTES = new Set(['404', 'studio']);
 const indexableRoutes = [];
 
+const SITE_URL = 'https://thecharmnest.com';
+const SOCIAL_IMAGE = `${SITE_URL}/images/products/charmnest-hero.webp`;
+const LOGO_URL = `${SITE_URL}/brand/logo-options/logo-03-beaded-badge-web.webp`;
+
+const escapeHtml = (text) => text.replace(/&/gu, '&amp;').replace(/</gu, '&lt;').replace(/>/gu, '&gt;');
+
+// One list feeds both the visible FAQ page and its FAQPage structured data, so they cannot disagree.
+// No arrival date or cutoff is promised anywhere: timing is always confirmed per request.
+const FAQ = [
+  ['How much are monthly-drop bracelets?', 'Confirmed monthly beaded and braided bracelets are $2 each for eligible local sales.'],
+  ['How much are local custom bracelets?', 'Local custom bracelets are $3 each for pickup. Delivery, shipping, gift packaging, and larger orders may add confirmed fees.'],
+  ['Can I buy this as a gift?', 'Yes. Tick "Add gift pouch and card" on the request form (the "Sending a gift?" link on the Shop page does it for you) and say who it is for in the notes. The gift packaging price is confirmed with your total.'],
+  ['Will it arrive by my date?', 'Put your date in "Needed by" and mention it in the notes. CharmNest replies to say whether it can be made in time, and nothing is promised until you have that confirmation. Shipped orders need extra days, so if you are nearby ask for local pickup or delivery when the date is close.'],
+  ['Does CharmNest make buttons and pins?', 'Yes. CharmNest accepts requests for round pin-back buttons for graduations, memorials and funerals, birthdays, parties, reunions, showers, and other group events.'],
+  ['How are button prices calculated?', 'Pricing depends on quantity, artwork, design work, delivery, and shipping. The request form shows a total only when the required prices have been configured; otherwise CharmNest confirms the quote before payment.'],
+  ['Can my order be shipped?', 'Custom bracelets and buttons may be shipped after the address, price, and timing are confirmed. Monthly-drop bracelets are local only.'],
+  ['How can I pay?', 'CharmNest may accept cash or Cash App. Pay only after the order and total are confirmed, and include the order reference when requested.'],
+  ['Can I return an order?', 'Personalized products usually cannot be returned for a change of mind. Contact CharmNest promptly if an item arrives damaged or does not match the confirmed order.'],
+  ['How do I share a photo for a memorial or graduation button?', 'Do not upload personal photos publicly. Submit the order request first. An adult-managed CharmNest contact will provide the approved way to share artwork after confirmation.'],
+  ['Is submitting the form the same as buying?', 'No. It creates a request. CharmNest must confirm availability, final price, timing, and payment instructions.']
+];
+
+// Structured data per route. Prices come from PUBLIC_PRICING (the same numbers the pages print),
+// never typed twice. Contact and social links are owner-editable settings, so they are not
+// written here: the page fills them in from /api/public/settings.
+const dollars = (cents) => (cents / 100).toFixed(2);
+function jsonLdFor(route) {
+  const business = {
+    '@type': 'Organization',
+    '@id': `${SITE_URL}/#organization`,
+    name: 'CharmNest',
+    url: `${SITE_URL}/`,
+    logo: LOGO_URL,
+    slogan: 'Little charms. Big vibes.',
+    description: 'Handmade charm and friendship bracelets plus custom buttons and pins.'
+  };
+  if (route === '') {
+    return [business, { '@type': 'WebSite', '@id': `${SITE_URL}/#website`, name: 'CharmNest', url: `${SITE_URL}/`, publisher: { '@id': `${SITE_URL}/#organization` } }];
+  }
+  if (route === 'shop') {
+    const offer = (cents, name, description) => ({
+      '@type': 'Product',
+      name,
+      description,
+      image: SOCIAL_IMAGE,
+      brand: { '@type': 'Brand', name: 'CharmNest' },
+      offers: {
+        '@type': 'Offer',
+        url: `${SITE_URL}/custom-orders/`,
+        priceCurrency: 'USD',
+        price: dollars(cents),
+        availability: 'https://schema.org/PreOrder',
+        seller: { '@id': `${SITE_URL}/#organization` }
+      }
+    });
+    return [
+      offer(PUBLIC_PRICING.localDropBraceletCents, 'Monthly drop bracelet (local)', 'Beaded or braided monthly-drop bracelet in the confirmed colors, local sales only.'),
+      offer(PUBLIC_PRICING.localCustomBraceletCents, 'Custom bracelet (local pickup)', 'Custom beaded or braided bracelet with your colors, name or short word, and an approved charm, local pickup.')
+    ];
+  }
+  if (route === 'faq') {
+    return [{
+      '@type': 'FAQPage',
+      mainEntity: FAQ.map(([question, answer]) => ({ '@type': 'Question', name: question, acceptedAnswer: { '@type': 'Answer', text: answer } }))
+    }];
+  }
+  return [];
+}
+
+// canonical, Open Graph, Twitter card and JSON-LD for every page that is allowed in search.
+function headExtras(route, html) {
+  const title = (html.match(/<title>([^<]*)<\/title>/u) || [])[1];
+  const description = (html.match(/<meta name="description" content="([^"]*)"/u) || [])[1];
+  const url = `${SITE_URL}/${route ? `${route}/` : ''}`;
+  const lines = [
+    `<link rel="canonical" href="${url}">`,
+    `<meta property="og:type" content="website">`,
+    `<meta property="og:site_name" content="CharmNest">`,
+    `<meta property="og:title" content="${title}">`,
+    `<meta property="og:description" content="${description}">`,
+    `<meta property="og:url" content="${url}">`,
+    `<meta property="og:image" content="${SOCIAL_IMAGE}">`,
+    `<meta name="twitter:card" content="summary_large_image">`
+  ];
+  const graph = jsonLdFor(route);
+  if (graph.length) {
+    const payload = JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(/</gu, '\\u003c');
+    lines.push(`<script type="application/ld+json">${payload}</script>`);
+  }
+  return `  ${lines.join('\n  ')}\n`;
+}
+
 function write(route, html) {
   const dir = path.join(dist, route);
   fs.mkdirSync(dir, { recursive: true });
-  fs.writeFileSync(path.join(dir, 'index.html'), html);
-  if (!NON_INDEXABLE_ROUTES.has(route)) indexableRoutes.push(route);
+  const indexable = !NON_INDEXABLE_ROUTES.has(route);
+  fs.writeFileSync(path.join(dir, 'index.html'), indexable ? html.replace('</head>', `${headExtras(route, html)}</head>`) : html);
+  if (indexable) indexableRoutes.push(route);
 }
 
 write('', layout({
-  title: 'Handmade Bracelets, Buttons, and Pins',
+  title: 'Handmade Charm Bracelets, Custom Buttons and Pins',
   description: 'CharmNest makes colorful bracelets plus custom buttons and pins for graduations, memorials, parties, and special events.',
-  content: `<section class="hero"><div class="container hero-grid"><div><span class="eyebrow">♡ Handmade with personality</span><h1>Little charms.<br>Big vibes.</h1><p class="lede">Colorful bracelets and custom event buttons made for besties, school spirit, graduations, memorials, parties, gifts, and your own one-of-one vibe.</p><div class="actions"><a class="button button-primary" href="/school-drop/">See the latest drop</a><a class="button button-secondary" href="/custom-orders/">Start a custom order</a></div><p class="small muted">Local monthly-drop bracelets are $2. Local custom bracelets are $3. Delivery, shipping, and button pricing are confirmed per order.</p></div><div class="hero-art"><img class="hero-bracelet" data-photo-placement="hero" src="/images/products/charmnest-hero.png" alt="Pastel beaded and braided bracelets arranged on a pink platform"><div class="hero-card"><strong>Made for the moment</strong><p>Choose a bracelet, a custom round button, or a coordinated event order.</p><span class="price-pill">Monthly drop $2</span><span class="price-pill">Local custom $3</span></div></div></div></section>
-  <section class="section section-soft"><div class="container"><div class="section-heading"><span class="eyebrow">What we make</span><h2>Bracelets, buttons, and personal details.</h2></div><div class="grid grid-3"><article class="card product-card"><img data-photo-placement="bracelet-category" src="/images/products/charmnest-beaded.png" alt="Beaded charm bracelet"><h3>Beaded Charm Bracelets</h3><p>Stretch elastic, colorful beads, names, and approved charms.</p><a class="button button-primary" href="/bracelet-styles/">See bracelet styles</a></article><article class="card product-card"><img data-photo-placement="bracelet-category" src="/images/products/charmnest-braided.png" alt="Braided friendship bracelet"><h3>Braided Friendship Bracelets</h3><p>Soft braided colors for friends, groups, and matching sets.</p><a class="button button-secondary" href="/school-drop/">View the drop</a></article><article class="card product-card"><img data-photo-placement="buttons-category" src="/images/products/charmnest-buttons-pins.svg" alt="Illustration of custom round buttons and pin backs"><h3>Custom Buttons & Pins</h3><p>Round pin-back buttons for graduations, memorials, birthdays, parties, reunions, and more.</p><a class="button button-secondary" href="/buttons-and-pins/">Explore buttons</a></article></div></div></section>
+  content: `<section class="hero"><div class="container hero-grid"><div><span class="eyebrow">♡ Handmade with personality</span><h1>Little charms.<br>Big vibes.</h1><p class="lede">Colorful bracelets and custom event buttons made for besties, school spirit, graduations, memorials, parties, gifts, and your own one-of-one vibe.</p><div class="actions"><a class="button button-primary" href="/school-drop/">See the latest drop</a><a class="button button-secondary" href="/custom-orders/">Start a custom order</a></div><p class="small muted">Local monthly-drop bracelets are $2. Local custom bracelets are $3. Delivery, shipping, and button pricing are confirmed per order. Need it by a date? Say so on your request and CharmNest confirms whether it can be made in time, before you pay.</p></div><div class="hero-art"><img class="hero-bracelet" width="1200" height="676" fetchpriority="high" data-photo-placement="hero" src="/images/products/charmnest-hero.webp" alt="Pastel beaded and braided bracelets arranged on a pink platform"><div class="hero-card"><strong>Made for the moment</strong><p>Choose a bracelet, a custom round button, or a coordinated event order.</p><span class="price-pill">Monthly drop $2</span><span class="price-pill">Local custom $3</span></div></div></div></section>
+  <section class="section section-soft"><div class="container"><div class="section-heading"><span class="eyebrow">What we make</span><h2>Bracelets, buttons, and personal details.</h2></div><div class="grid grid-3"><article class="card product-card"><img width="800" height="1000" loading="lazy" decoding="async" data-photo-placement="bracelet-category" src="/images/products/charmnest-beaded.webp" alt="Beaded charm bracelet"><h3>Beaded Charm Bracelets</h3><p>Stretch elastic, colorful beads, names, and approved charms.</p><a class="button button-primary" href="/bracelet-styles/">See bracelet styles</a></article><article class="card product-card"><img width="800" height="1000" loading="lazy" decoding="async" data-photo-placement="bracelet-category" src="/images/products/charmnest-braided.webp" alt="Braided friendship bracelet"><h3>Braided Friendship Bracelets</h3><p>Soft braided colors for friends, groups, and matching sets.</p><a class="button button-secondary" href="/school-drop/">View the drop</a></article><article class="card product-card"><img data-photo-placement="buttons-category" src="/images/products/charmnest-buttons-pins.svg" alt="Illustration of custom round buttons and pin backs"><h3>Custom Buttons & Pins</h3><p>Round pin-back buttons for graduations, memorials, birthdays, parties, reunions, and more.</p><a class="button button-secondary" href="/buttons-and-pins/">Explore buttons</a></article></div></div></section>
   <section class="section"><div class="container grid grid-3"><article class="card"><span class="badge">1</span><h3>Choose the product</h3><p>Pick a monthly-drop bracelet, custom bracelet, or event button.</p></article><article class="card"><span class="badge">2</span><h3>Choose fulfillment</h3><p>Select local pickup, local delivery, or shipping when available.</p></article><article class="card"><span class="badge">3</span><h3>Confirm and pay</h3><p>CharmNest confirms the final design, timing, total, and payment instructions.</p></article></div></section>
   <section id="public-gallery-section" class="section hidden"><div class="container"><div class="section-heading"><span class="eyebrow">Made by CharmNest</span><h2>Recent creations</h2><p class="lede">Approved product photos selected in the private Studio appear here.</p></div><div id="public-photo-gallery" class="public-photo-grid"></div></div></section>
-  <section class="section section-soft"><div class="container drop-panel"><div class="grid grid-2"><div><span class="eyebrow">Latest confirmed drop</span><h2 id="home-drop-title">Check back for the next school drop</h2><p id="home-drop-note">The newest confirmed drop will appear here.</p><div id="home-drop-colors" class="drop-colors"></div><div class="actions"><a id="home-tiktok" class="button button-muted" aria-disabled="true">TikTok not connected yet</a><a class="button button-secondary" href="/school-drop/">Drop details</a></div></div><div class="notice notice-pink"><strong>Drop details are flexible.</strong><p id="home-drop-disclaimer">Featured colors, charms, quantities, release dates, and availability may change.</p></div></div></div></section>`,
+  <section class="section section-soft"><div class="container drop-panel"><div class="grid grid-2"><div><span class="eyebrow">Latest confirmed drop</span><h2 id="home-drop-title">Check back for the next school drop</h2><p id="home-drop-note">No school drop is open right now. Custom bracelets and gifts can be requested any time.</p><div id="home-drop-colors" class="drop-colors"></div><div class="actions"><a id="home-tiktok" class="button button-muted hidden"></a><a class="button button-secondary" href="/school-drop/">Drop details</a><a class="button button-primary" href="/custom-orders/?product=bracelet">Request a bracelet</a></div></div><div class="notice notice-pink"><strong>Drop details are flexible.</strong><p id="home-drop-disclaimer">Featured colors, charms, quantities, release dates, and availability may change.</p></div></div></div></section>`,
   scripts: ['/js/drop.js']
 }));
 
 write('shop', layout({
-  title: 'Shop',
-  description: 'Browse CharmNest school drops, custom bracelets, and custom buttons and pins.',
-  content: `<section class="section"><div class="container"><div class="section-heading"><span class="eyebrow">Shop CharmNest</span><h1>Choose your vibe.</h1><p class="lede">Local bracelet pricing stays simple. Delivery, shipping, and custom event products are quoted from the details you submit.</p></div><div class="grid grid-4"><article class="card product-card"><img data-photo-placement="bracelet-category" src="/images/products/charmnest-beaded.png" alt="Beaded school-drop bracelet"><span class="badge">Local drop</span><h3>Monthly Beaded Charm</h3><p>Confirmed colors and one basic charm while supplies last.</p><p><strong>$${(PUBLIC_PRICING.localDropBraceletCents / 100).toFixed(0)} each locally</strong></p><a class="button button-primary" href="/school-drop/">See current drop</a></article><article class="card product-card"><img data-photo-placement="bracelet-category" src="/images/products/charmnest-braided.png" alt="Braided school-drop bracelet"><span class="badge">Local drop</span><h3>Monthly Friendship Braid</h3><p>Confirmed colors in a soft braided style.</p><p><strong>$${(PUBLIC_PRICING.localDropBraceletCents / 100).toFixed(0)} each locally</strong></p><a class="button button-primary" href="/school-drop/">See current drop</a></article><article class="card product-card"><img data-photo-placement="bracelet-category" src="/images/products/charmnest-beaded.png" alt="Custom bracelet"><span class="badge">Custom</span><h3>Local Custom Bracelet</h3><p>Choose colors, style, name, short word, or an approved charm.</p><p><strong>$${(PUBLIC_PRICING.localCustomBraceletCents / 100).toFixed(0)} each for local pickup</strong></p><a class="button button-secondary" href="/custom-orders/?product=bracelet">Request a bracelet</a></article><article class="card product-card"><img data-photo-placement="buttons-category" src="/images/products/charmnest-buttons-pins.svg" alt="Custom buttons and pins"><span class="badge">Events</span><h3>Custom Buttons & Pins</h3><p>Round pin-back buttons for celebrations, remembrance, and group events.</p><p><strong>Price confirmed by quantity and design</strong></p><a class="button button-secondary" href="/custom-orders/?product=button">Request buttons</a></article></div></div></section>
+  title: 'Shop Handmade Charm Bracelets and Custom Buttons',
+  description: 'Monthly-drop bracelets $2, custom bracelets $3 for local pickup, and custom buttons and pins. Request an order or a gift and CharmNest confirms the total and timing before you pay.',
+  content: `<section class="section"><div class="container"><div class="section-heading"><span class="eyebrow">Shop CharmNest</span><h1>Choose your vibe.</h1><p class="lede">Local bracelet pricing stays simple. Delivery, shipping, and custom event products are quoted from the details you submit.</p></div><div class="grid grid-4"><article class="card product-card"><img width="800" height="1000" loading="lazy" decoding="async" data-photo-placement="bracelet-category" src="/images/products/charmnest-beaded.webp" alt="Beaded school-drop bracelet"><span class="badge">Local drop</span><h3>Monthly Beaded Charm</h3><p>Confirmed colors and one basic charm while supplies last.</p><p><strong>$${(PUBLIC_PRICING.localDropBraceletCents / 100).toFixed(0)} each locally</strong></p><a class="button button-primary" href="/school-drop/">See current drop</a></article><article class="card product-card"><img width="800" height="1000" loading="lazy" decoding="async" data-photo-placement="bracelet-category" src="/images/products/charmnest-braided.webp" alt="Braided school-drop bracelet"><span class="badge">Local drop</span><h3>Monthly Friendship Braid</h3><p>Confirmed colors in a soft braided style.</p><p><strong>$${(PUBLIC_PRICING.localDropBraceletCents / 100).toFixed(0)} each locally</strong></p><a class="button button-primary" href="/school-drop/">See current drop</a></article><article class="card product-card"><img width="800" height="1000" loading="lazy" decoding="async" data-photo-placement="bracelet-category" src="/images/products/charmnest-beaded.webp" alt="Custom bracelet"><span class="badge">Custom</span><h3>Local Custom Bracelet</h3><p>Choose colors, style, name, short word, or an approved charm.</p><p><strong>$${(PUBLIC_PRICING.localCustomBraceletCents / 100).toFixed(0)} each for local pickup</strong></p><a class="button button-secondary" href="/custom-orders/?product=bracelet">Request a bracelet</a></article><article class="card product-card"><img data-photo-placement="buttons-category" src="/images/products/charmnest-buttons-pins.svg" alt="Custom buttons and pins"><span class="badge">Events</span><h3>Custom Buttons & Pins</h3><p>Round pin-back buttons for celebrations, remembrance, and group events.</p><p><strong>Price confirmed by quantity and design</strong></p><a class="button button-secondary" href="/custom-orders/?product=button">Request buttons</a></article></div></div></section>
+  <section class="section"><div class="container"><div class="notice notice-pink gift-card"><strong>Sending a gift?</strong><p>Request a bracelet with a gift pouch and card. Tell us who it is for and the date you need it by; CharmNest confirms the total and whether the date works before you pay.</p><a class="button button-primary" href="/custom-orders/?product=bracelet&gift=1">Request a gift bracelet</a></div></div></section>
   <section class="section section-soft"><div class="container"><div class="section-heading"><h2>What needs a quote?</h2><p>CharmNest will never invent a total. These items display a confirmed subtotal when possible and wait for final pricing.</p></div><ul class="pill-list">${PUBLIC_PRICING.quoteRequired.map(item => `<li>${item}</li>`).join('')}</ul></div></section>`
 }));
 
 write('school-drop', layout({
-  title: 'School Drop',
+  title: 'School Drop Bracelets',
   description: 'See the latest confirmed CharmNest school bracelet drop.',
-  content: `<section class="section"><div class="container"><div class="section-heading"><span class="eyebrow">Confirmed school drop</span><h1 id="drop-title">The next drop is being prepared.</h1><p class="lede" id="drop-headline">Only confirmed drops are shown publicly.</p></div><div id="drop-content" class="drop-panel"><div class="no-results">There is no published drop yet. Check TikTok for the newest confirmed update.</div></div><div class="notice" style="margin-top:24px"><strong>School Drop Notice</strong><p id="drop-disclaimer">Featured colors, charms, quantities, release dates, and availability may change.</p></div><div class="notice notice-pink" style="margin-top:14px"><strong>Local pricing</strong><p id="drop-pricing-disclaimer">Monthly-drop bracelets are $2 each locally. Delivery, shipping, gift packaging, and larger custom orders may use separate pricing.</p></div></div></section>`,
+  content: `<section class="section"><div class="container"><div class="section-heading"><span class="eyebrow">Confirmed school drop</span><h1 id="drop-title">The next drop is being prepared.</h1><p class="lede" id="drop-headline">Only confirmed drops are shown publicly.</p></div><div id="drop-content" class="drop-panel"><div class="no-results">There is no published drop yet. <a href="/custom-orders/?product=bracelet">Request a custom bracelet</a> in the meantime, or check back soon.</div></div><div class="notice" style="margin-top:24px"><strong>School Drop Notice</strong><p id="drop-disclaimer">Featured colors, charms, quantities, release dates, and availability may change.</p></div><div class="notice notice-pink" style="margin-top:14px"><strong>Local pricing</strong><p id="drop-pricing-disclaimer">Monthly-drop bracelets are $2 each locally. Delivery, shipping, gift packaging, and larger custom orders may use separate pricing.</p></div></div></section>`,
   scripts: ['/js/drop.js']
 }));
 
@@ -101,9 +195,9 @@ write('buttons-and-pins', layout({
 }));
 
 write('custom-orders', layout({
-  title: 'Custom Orders',
-  description: 'Request a custom CharmNest bracelet, button, or pin with local pickup, local delivery, or shipping.',
-  content: `<section class="section"><div class="container"><div class="section-heading"><span class="eyebrow">Custom order request</span><h1>Tell us what you want to make.</h1><p class="lede">This form creates a request, not an automatic purchase. CharmNest confirms availability, timing, final price, and payment instructions.</p></div>
+  title: 'Request a Custom Bracelet, Button or Gift',
+  description: 'Request a custom CharmNest bracelet, button, or pin, or send a gift, with local pickup, local delivery, or shipping. Nothing is charged until CharmNest confirms your total and timing.',
+  content: `<section class="section"><div class="container"><div class="section-heading"><span class="eyebrow">Custom order request</span><h1>Tell us what you want to make.</h1><p class="lede">This form creates a request, not an automatic purchase. CharmNest confirms availability, timing, final price, and payment instructions. Nothing is charged when you send it.</p></div>
   <form id="order-form" class="form-card" novalidate>
     <div class="form-grid">
       <div class="field"><label for="firstName">First name</label><input id="firstName" name="firstName" autocomplete="given-name" required></div>
@@ -112,7 +206,7 @@ write('custom-orders', layout({
       <div class="field"><label for="requestedEmployee">Requested Maker <span class="muted">(optional)</span></label><select id="requestedEmployee" name="requestedEmployee"><option value="">No preference</option><option value="cheyenne">Cheyenne</option><option value="brooklyn">Brooklyn</option></select><span class="help">We will try to honor your request, but availability is not guaranteed.</span></div>
       <div class="field"><label for="productType">Product</label><select id="productType" name="productType" required><option value="bracelet">Bracelet</option><option value="button">Custom button or pin</option></select></div>
       <div class="field"><label for="quantity">Quantity</label><input id="quantity" name="quantity" type="number" min="1" max="500" value="1" required></div>
-      <div class="field"><label for="neededBy">Needed by</label><input id="neededBy" name="neededBy" type="date"></div>
+      <div class="field"><label for="neededBy">Needed by</label><input id="neededBy" name="neededBy" type="date" aria-describedby="neededBy-help"><span id="neededBy-help" class="help">Optional. CharmNest tells you if it can be made in time; no date is promised until confirmed.</span></div>
     </div>
 
     <fieldset id="bracelet-fields" class="order-fieldset"><legend>Bracelet details</legend><div class="form-grid">
@@ -152,9 +246,9 @@ write('custom-orders', layout({
 }));
 
 write('bracelet-styles', layout({
-  title: 'Bracelet Styles',
+  title: 'Beaded and Braided Bracelet Styles',
   description: 'Compare CharmNest beaded charm bracelets and braided friendship bracelets.',
-  content: `<section class="section"><div class="container"><div class="section-heading"><span class="eyebrow">Two signature bracelet styles</span><h1>Beaded, braided, or both.</h1></div><div class="grid grid-2"><article class="card"><img data-photo-placement="bracelet-category" src="/images/products/charmnest-beaded.png" alt="Beaded bracelet"><h2>Beaded Charm</h2><ul><li>Stretch elastic</li><li>Colorful beads</li><li>Basic charms in monthly drops</li><li>Names, initials, and approved charms for custom orders</li></ul></article><article class="card"><img data-photo-placement="bracelet-category" src="/images/products/charmnest-braided.png" alt="Braided bracelet"><h2>Friendship Braid</h2><ul><li>Soft yarn or embroidery floss</li><li>Two or three coordinated colors</li><li>Adjustable tie closure</li><li>Great for matching sets</li></ul></article></div><div class="notice" style="margin-top:24px"><strong>Materials and details can change.</strong> Final bead, charm, yarn, and color availability depends on current supplies.</div></div></section>`
+  content: `<section class="section"><div class="container"><div class="section-heading"><span class="eyebrow">Two signature bracelet styles</span><h1>Beaded, braided, or both.</h1></div><div class="grid grid-2"><article class="card"><img width="800" height="1000" loading="lazy" decoding="async" data-photo-placement="bracelet-category" src="/images/products/charmnest-beaded.webp" alt="Beaded bracelet"><h2>Beaded Charm</h2><ul><li>Stretch elastic</li><li>Colorful beads</li><li>Basic charms in monthly drops</li><li>Names, initials, and approved charms for custom orders</li></ul></article><article class="card"><img width="800" height="1000" loading="lazy" decoding="async" data-photo-placement="bracelet-category" src="/images/products/charmnest-braided.webp" alt="Braided bracelet"><h2>Friendship Braid</h2><ul><li>Soft yarn or embroidery floss</li><li>Two or three coordinated colors</li><li>Adjustable tie closure</li><li>Great for matching sets</li></ul></article></div><div class="notice" style="margin-top:24px"><strong>Materials and details can change.</strong> Final bead, charm, yarn, and color availability depends on current supplies.</div></div></section>`
 }));
 
 write('sizing-and-care', layout({
@@ -170,21 +264,21 @@ write('about', layout({
 }));
 
 write('faq', layout({
-  title: 'FAQ',
+  title: 'FAQ: Prices, Gifts, Timing, Shipping and Payment',
   description: 'Frequently asked questions about CharmNest bracelets, custom buttons, pricing, fulfillment, and payment.',
-  content: `<section class="section"><div class="container"><div class="section-heading"><span class="eyebrow">Questions, answered</span><h1>CharmNest FAQ</h1></div><div class="faq"><details><summary>How much are monthly-drop bracelets?</summary><p>Confirmed monthly beaded and braided bracelets are $2 each for eligible local sales.</p></details><details><summary>How much are local custom bracelets?</summary><p>Local custom bracelets are $3 each for pickup. Delivery, shipping, gift packaging, and larger orders may add confirmed fees.</p></details><details><summary>Does CharmNest make buttons and pins?</summary><p>Yes. CharmNest accepts requests for round pin-back buttons for graduations, memorials and funerals, birthdays, parties, reunions, showers, and other group events.</p></details><details><summary>How are button prices calculated?</summary><p>Pricing depends on quantity, artwork, design work, delivery, and shipping. The request form shows a total only when the required prices have been configured; otherwise CharmNest confirms the quote before payment.</p></details><details><summary>Can my order be shipped?</summary><p>Custom bracelets and buttons may be shipped after the address, price, and timing are confirmed. Monthly-drop bracelets are local only.</p></details><details><summary>How can I pay?</summary><p>CharmNest may accept cash or Cash App. Pay only after the order and total are confirmed, and include the order reference when requested.</p></details><details><summary>How do I share a photo for a memorial or graduation button?</summary><p>Do not upload personal photos publicly. Submit the order request first. An adult-managed CharmNest contact will provide the approved way to share artwork after confirmation.</p></details><details><summary>Is submitting the form the same as buying?</summary><p>No. It creates a request. CharmNest must confirm availability, final price, timing, and payment instructions.</p></details></div></div></section>`
+  content: `<section class="section"><div class="container"><div class="section-heading"><span class="eyebrow">Questions, answered</span><h1>CharmNest FAQ</h1></div><div class="faq">${FAQ.map(([q, a]) => `<details><summary>${escapeHtml(q)}</summary><p>${escapeHtml(a)}</p></details>`).join('')}</div></div></section>`
 }));
 
 write('shipping-and-returns', layout({
-  title: 'Shipping and Returns',
+  title: 'Shipping, Delivery, Timing and Returns',
   description: 'CharmNest local pickup, delivery, shipping, remake, and return information.',
-  content: `<section class="section"><div class="container"><div class="section-heading"><span class="eyebrow">Before you order</span><h1>Pickup, delivery, shipping, and returns</h1><p class="lede">The order form separates local pickup, local delivery, and non-local shipping so the correct price and address can be confirmed.</p></div><div class="grid grid-3"><article class="card"><h2>Local pickup</h2><p>Local monthly-drop bracelets are $2 each. Local custom bracelets are $3 each. Pickup details are confirmed privately.</p></article><article class="card"><h2>Local delivery</h2><p>A delivery fee may apply. The form shows the known product subtotal and waits for the fee if it has not been configured.</p></article><article class="card"><h2>Shipping</h2><p>Shipping requires a complete address. Shipped custom bracelets, buttons, and handling are confirmed before payment.</p></article></div><div class="notice" style="margin-top:24px"><strong>Custom items:</strong> Personalized products usually cannot be returned for a change of mind. Contact CharmNest promptly if an item arrives damaged or does not match the confirmed order.</div></div></section>`
+  content: `<section class="section"><div class="container"><div class="section-heading"><span class="eyebrow">Before you order</span><h1>Pickup, delivery, shipping, and returns</h1><p class="lede">The order form separates local pickup, local delivery, and non-local shipping so the correct price and address can be confirmed.</p></div><div class="grid grid-3"><article class="card"><h2>Local pickup</h2><p>Local monthly-drop bracelets are $2 each. Local custom bracelets are $3 each. Pickup details are confirmed privately.</p></article><article class="card"><h2>Local delivery</h2><p>A delivery fee may apply. The form shows the known product subtotal and waits for the fee if it has not been configured.</p></article><article class="card"><h2>Shipping</h2><p>Shipping requires a complete address. Shipped custom bracelets, buttons, and handling are confirmed before payment.</p></article></div><div class="notice notice-pink" style="margin-top:24px"><strong>Timing:</strong> CharmNest does not promise an arrival date up front. Add a "Needed by" date to your request and you will be told whether it can be made in time. Shipped orders need extra days, so for a close date ask for local pickup or delivery if you are nearby.</div><div class="notice" style="margin-top:14px"><strong>Custom items:</strong> Personalized products usually cannot be returned for a change of mind. Contact CharmNest promptly if an item arrives damaged or does not match the confirmed order.</div></div></section>`
 }));
 
 write('contact', layout({
-  title: 'Contact',
+  title: 'Contact CharmNest',
   description: 'Contact CharmNest about bracelets, buttons, pins, school drops, and custom event orders.',
-  content: `<section class="section"><div class="container"><div class="section-heading"><span class="eyebrow">Say hello</span><h1>Contact CharmNest</h1><p class="lede">Use the custom-order form for bracelets, buttons, pins, pickup, delivery, or shipping requests.</p></div><div class="grid grid-3"><article class="card"><h3>Email</h3><p id="contact-email">Not connected yet</p></article><article class="card"><h3>TikTok</h3><p id="contact-tiktok">Not connected yet</p></article><article class="card"><h3>Online shop</h3><p id="contact-etsy">Etsy listings are not connected yet</p></article></div><div class="actions"><a class="button button-primary" href="/custom-orders/">Open custom-order form</a></div></div></section>`
+  content: `<section class="section"><div class="container"><div class="section-heading"><span class="eyebrow">Say hello</span><h1>Contact CharmNest</h1><p class="lede">Use the custom-order form for bracelets, buttons, pins, pickup, delivery, or shipping requests.</p></div><div class="grid grid-3"><article class="card"><h3>Email</h3><p id="contact-email">Use the <a href="/custom-orders/">custom-order form</a></p></article><article class="card"><h3>TikTok</h3><p id="contact-tiktok">See the <a href="/school-drop/">school drop page</a></p></article><article class="card"><h3>Online shop</h3><p id="contact-etsy">Orders are requested through the <a href="/custom-orders/">custom-order form</a></p></article></div><div class="actions"><a class="button button-primary" href="/custom-orders/">Open custom-order form</a></div></div></section>`
 }));
 
 write('privacy', layout({
@@ -210,7 +304,6 @@ write('studio', `<!doctype html>
 // never drift. The Worker serves every page directory as `<route>/` (a bare
 // `/shop` 307-redirects to `/shop/`), so each <loc> uses the trailing-slash
 // form that returns 200.
-const SITE_URL = 'https://thecharmnest.com';
 const lastmod = new Date().toISOString().slice(0, 10);
 const sitemapUrls = indexableRoutes
   .map((route) => `${SITE_URL}/${route ? `${route}/` : ''}`)

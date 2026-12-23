@@ -75,11 +75,8 @@
           if (settings.tiktokUrl) items.push(link(settings.tiktokUrl, `TikTok${settings.tiktokHandle ? ` ${settings.tiktokHandle}` : ''}`));
           if (settings.etsyUrl) items.push(link(settings.etsyUrl, 'Etsy shop'));
           if (settings.contactEmail) items.push(link(`mailto:${settings.contactEmail}`, settings.contactEmail));
+          if (!items.length) return; // keep the page's own link to the Contact page
           container.replaceChildren();
-          if (!items.length) {
-            container.textContent = 'Social and shop links are not connected yet.';
-            return;
-          }
           items.forEach((item, index) => {
             if (index) container.append(document.createElement('br'));
             container.append(item);
@@ -94,9 +91,9 @@
           anchor.rel = 'noopener';
         });
 
-        replaceWithLink(document.querySelector('#contact-email'), settings.contactEmail ? `mailto:${settings.contactEmail}` : '', settings.contactEmail, 'Not connected yet');
-        replaceWithLink(document.querySelector('#contact-tiktok'), settings.tiktokUrl, settings.tiktokHandle || 'Open TikTok', 'Not connected yet');
-        replaceWithLink(document.querySelector('#contact-etsy'), settings.etsyUrl, 'Open Etsy shop', 'Etsy listings are not connected yet');
+        replaceWithLink(document.querySelector('#contact-email'), settings.contactEmail ? `mailto:${settings.contactEmail}` : '', settings.contactEmail, 'Use the custom-order form');
+        replaceWithLink(document.querySelector('#contact-tiktok'), settings.tiktokUrl, settings.tiktokHandle || 'Open TikTok', 'See the school drop page');
+        replaceWithLink(document.querySelector('#contact-etsy'), settings.etsyUrl, 'Open Etsy shop', 'Orders are requested through the custom-order form');
       }
       applyPlacedPhotos(photos);
     })
