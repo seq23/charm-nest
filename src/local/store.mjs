@@ -4,6 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DEFAULT_SETTINGS } from '../core/constants.mjs';
 import { mergeSettings, newId, nowIso, serializeDrop, serializeOrder, serializePhoto } from '../core/store-utils.mjs';
+import { ORDER_SLOT_SQL, orderSlot, orderSlotArgs } from '../core/order-limit.mjs';
 
 const dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(dirname, '../..');
@@ -301,6 +302,10 @@ export class LocalStore {
     this.db.prepare('INSERT INTO activity_log(id,actor,role,action,entity_type,entity_id,details_json,created_at) VALUES(?,?,?,?,?,?,?,?)').run(
       newId('act'), actor.username || 'system', actor.role || 'system', action, type, id || '', JSON.stringify(details), nowIso()
     );
+  }
+
+  takeOrderSlot(address) {
+    return orderSlot(this.db.prepare(ORDER_SLOT_SQL).get(...orderSlotArgs(address)));
   }
 
   checkLoginLimit(key) {
